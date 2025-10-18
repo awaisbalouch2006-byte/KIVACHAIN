@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kiva Chain Mining App</title>
+    <style>
+        /* --- Root Variables & Theme (Professional Emerald Green) --- */
+        :root {
+            --primary-green: #2E8B57; /* Emerald Green */
+            --secondary-silver: #D3D3D3; /* Light Grey/Silver */
+            --accent-white: #FFFFFF; /* White */
+            --dark-background: #2c3e50; /* Darker Blue/Grey for professional feel */
+            --active-tab-color: #34495e;
+            --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            --danger-red: #e74c3c;
+            --success-green: #27ae60;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #ecf0f1; /* Light background */
+            font-family: var(--font-family);
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            transition: background-color 0.3s;
+        }
+        
+        /* Basic hidden class for all pages/forms */
+        .hidden {
+            display: none !important;
+        }
+
+        /* --- Loading Screen (Responsive Logo Size) --- */
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--accent-white);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 1s ease-out;
+        }
+        .kiva-logo-img {
+            width: 120px;
+            height: 120px;
+            animation: bounce 0.8s infinite alternate;
+            object-fit: contain;
+        }
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-25px); }
+        }
+
+        /* --- Main App Container (Auth/Forms) --- */
+        #app-container {
+            width: 100%;
+            max-width: 420px;
+            background-color: var(--accent-white);
+            border-radius: 10px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+        #app-container.loaded {
+            opacity: 1;
+        }
+
+        /* --- Dashboard Container (Full Screen Mode) --- */
+        #dashboard-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #ecf0f1;
+            z-index: 50;
+        }
+        
+        /* --- Dashboard Header (Fixed Top, Responsive) --- */
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background-color: var(--accent-white);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-logo-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .header-logo {
+            width: 35px;
+            height: 35px;
+            object-fit: contain;
+        }
+        .header-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--primary-green);
+        }
+        
+        /* Hamburger Menu */
+        .menu-button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .menu-line {
+            width: 25px;
+            height: 3px;
+            background-color: var(--dark-background);
+            border-radius: 2px;
+            transition: 0.3s;
+        }
+
+        /* --- Sidebar Menu (Half Page Width, Slide-in) --- */
+        .sidebar {
+            height: 100%;
+            width: 0; 
+            position: fixed;
+            z-index: 200;
+            top: 0;
+            right: 0;
+            background-color: var(--accent-white);
+            overflow-x: hidden;
+            transition: 0.4s;
+            padding-top: 60px;
+            box-shadow: -5px 0 15px rgba(0, 0, 0, 0.2);
+            /* Responsive width */
+            max-width: 50vw;
+        }
+        .sidebar-open {
+            width: 50vw;
+        }
+        @media (min-width: 600px) {
+            .sidebar-open {
+                 width: 250px;
+            }
+        }
+        .sidebar-close-btn {
+            position: absolute;
+            top: 15px;
+            right: 25px;
+            font-size: 30px;
+            color: #818181;
+            cursor: pointer;
+            border: none;
+            background: none;
+        }
+        .sidebar a {
+            padding: 15px 25px;
+            text-decoration: none;
+            font-size: 16px;
+            color: #333;
+            display: block;
+            transition: 0.3s;
+            border-bottom: 1px solid #eee;
+            font-weight: 500;
+        }
+        .sidebar a:hover {
+            background-color: #f1f1f1;
+            color: var(--primary-green);
+        }
+        .sidebar .btn-logout {
+            color: var(--danger-red);
+            font-weight: bold;
+            margin-top: 20px;
+        }
+        
+        /* --- Forms & Content --- */
+        .content-area {
+            padding: 30px;
+        }
+        /* Increased bottom padding for the fixed bottom nav */
+        .dashboard-content-wrapper {
+             padding: 20px 20px 85px 20px; 
+             max-width: 600px; 
+             margin: 0 auto;
+        }
+        .auth-logo-large {
+            width: 90px;
+            height: 90px;
+        }
+        .auth-logo-text {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--primary-green);
+        }
+
+        /* --- Tabs --- */
+        .tab-bar {
+            display: flex;
+            background-color: var(--dark-background);
+        }
+        .tab-button {
+            flex-grow: 1;
+            padding: 15px 0;
+            text-align: center;
+            cursor: pointer;
+            color: var(--secondary-silver);
+            font-size: 16px;
+            font-weight: bold;
+            transition: background-color 0.2s, color 0.2s;
+        }
+        .tab-button.active {
+            background-color: var(--active-tab-color);
+            color: var(--accent-white);
+        }
+        .tab-bar.hidden {
+            display: none !important;
+        }
+
+        /* --- Input Fields & Groups --- */
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #555;
+        }
+        .form-group input, .input-with-button input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        .btn-primary {
+            width: 100%;
+            padding: 15px;
+            margin-top: 15px;
+            background-color: var(--primary-green);
+            color: var(--accent-white);
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .btn-primary:hover {
+            background-color: #27ae60;
+        }
+        .link-text {
+            color: var(--primary-green);
+            text-align: right;
+            margin-top: -10px;
+            margin-bottom: 20px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+        .validation-hint {
+            font-size: 12px;
+            color: #7f8c8d;
+            margin: 5px 0 0 0;
+        }
+        /* Message Area Styles */
+        #message-area {
+            padding: 10px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            font-weight: 500;
+            text-align: center;
+            display: none; /* Initially hidden */
+        }
+        #message-area.msg-success {
+            background-color: #d4edda;
+            color: #155724;
+            display: block;
+        }
+        #message-area.msg-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            display: block;
+        }
+        /* Input with Button for OTP */
+        .input-with-button {
+            display: flex;
+            gap: 10px;
+        }
+        .input-with-button input {
+            flex-grow: 1;
+        }
+        .btn-otp-send {
+            padding: 10px 15px;
+            background-color: var(--dark-background);
+            color: var(--accent-white);
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        /* --- Modal Styles --- */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1001;
+        }
+        .modal-content {
+            background-color: var(--accent-white);
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 400px;
+            position: relative;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        .close-button {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #aaa;
+            cursor: pointer;
+            background: none;
+            border: none;
+        }
+        .resend-link {
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+
+        /* --- Bottom Navigation Bar --- */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 65px; /* Standard mobile nav height */
+            background-color: var(--accent-white);
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.15);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 150; 
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            color: #999; /* Inactive color */
+            font-size: 0.75rem; /* Small font size */
+            font-weight: 500;
+            transition: color 0.2s;
+            cursor: pointer;
+            padding: 5px 0;
+            flex-grow: 1;
+        }
+
+        .nav-item.active {
+            color: var(--primary-green);
+        }
+
+        .nav-item svg {
+            width: 24px;
+            height: 24px;
+            margin-bottom: 3px;
+            fill: currentColor; /* Use current text color for consistency */
+        }
+        
+        /* Hide dashboard message area permanently */
+        #message-area-dash {
+            display: none !important; 
+        }
+
+        /* KYC Verified Tick */
+        .verified-tick {
+            color: var(--success-green); 
+            font-size: 1.2em; 
+            margin-left: 5px; 
+            font-weight: bold;
+        }
+        .verified-tick.small {
+            font-size: 1em;
+            margin-left: 3px;
+        }
+
+        /* Referral Card Style */
+        .referral-card {
+            background-color: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border-left: 4px solid var(--primary-green);
+        }
+        .referral-card h4 {
+            margin-top: 0;
+            color: var(--dark-background);
+        }
+        .referral-card p {
+            word-break: break-all;
+            background-color: #eee;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+        .referral-list {
+            margin-top: 15px;
+            padding: 0;
+            list-style: none;
+        }
+        .referral-list li {
+            padding: 8px 0;
+            border-bottom: 1px dashed #eee;
+            font-size: 1em;
+        }
+        .referral-list li:last-child {
+            border-bottom: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loading-screen">
+        <img src="https://shorturl.at/vrc13" alt="Kiva Chain Logo" class="kiva-logo-img">
+    </div>
+
+    <div id="side-menu" class="sidebar">
+        <button class="sidebar-close-btn" onclick="closeSidebar()">&times;</button>
+        
+        <a href="#" onclick="showDashboardContent('profile')">Profile</a>
+        <a href="#" onclick="showDashboardContent('kyc')">KYC Verification</a>
+        <a href="#" onclick="showDashboardContent('about')">About Us</a>
+        <a href="#" onclick="logout()" class="btn-logout">Logout</a>
+    </div>
+
+    <div id="app-container" class="hidden"> <div id="auth-logo-header" style="text-align: center; padding: 30px 0 10px 0;">
+            <img src="https://shorturl.at/vrc13" alt="Kiva Chain Logo" class="auth-logo-large" style="margin-bottom: 10px;">
+            <div class="auth-logo-text">Kiva Chain</div>
+        </div>
+
+        <div class="tab-bar" id="main-tab-bar"> 
+            <div class="tab-button active" data-tab="login-form" id="login-tab">Login</div>
+            <div class="tab-button" data-tab="registration-form" id="register-tab">Registration</div>
+       
+        </div>
+
+        <div class="content-area">
+            <div id="message-area"></div>
+
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="login-email">Email</label>
+                    <input type="email" id="login-email" placeholder="Enter your email" required>
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" placeholder="Enter your password" required>
+                </div>
+    
+                <div class="link-text" onclick="switchForm('forgot-password-form'); clearForm('forgot-password-form'); clearPasswordResetState();">Forgot Password?</div>
+                <button type="submit" class="btn-primary" id="login-button">Login</button>
+            </form>
+
+            <form id="registration-form" class="hidden">
+                <div class="form-group">
+                    <label for="reg-fullname">Full Name</label>
+ 
+                    <input type="text" id="reg-fullname" placeholder="John Doe" required>
+                </div>
+                <div class="form-group">
+                    <label for="reg-username">Username</label>
+                    <input type="text" 
+                        id="reg-username" placeholder="kiva_miner1" required>
+                    <p class="validation-hint">Min 4 chars, no special characters.</p>
+                </div>
+                <div class="form-group">
+                    <label for="reg-email">Email</label>
+                  
+                    <input type="email" id="reg-email" placeholder="example@email.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="reg-password">Password</label>
+                    <input type="password" id="reg-password" placeholder="securepassword" required>
+                
+                    <p class="validation-hint">Min 6 chars, incl. 1 Capital, 1 small, 1 number, 1 special char.</p>
+                </div>
+                
+                <div class="form-group">
+                    <label for="reg-referred-by">Referred By (Username)</label>
+                    <input type="text" id="reg-referred-by" placeholder="Optional: Enter referrer's username">
+                    <p class="validation-hint">Enter the username of the person who referred you.</p>
+                </div>
+
+                <button type="submit" class="btn-primary" id="signup-button">Sign Up</button>
+            </form>
+            
+            <form id="forgot-password-form" class="hidden">
+         
+                <h4 style="margin-top: 0; color: var(--primary-green);">Password Reset</h4>
+                <div class="form-group">
+                    <label for="forgot-email">Email</label>
+                    <input type="email" id="forgot-email" placeholder="Registered email" required>
+                </div>
+         
+                <div class="form-group">
+                    <label for="forgot-otp">OTP</label>
+                    <div class="input-with-button">
+                        <input type="text" id="forgot-otp" placeholder="Enter 6-digit code" maxlength="6" required>
+                   
+                        <button type="button" class="btn-otp-send" id="send-pass-otp-button">Send OTP</button>
+                    </div>
+                    <p style="font-size: 12px;
+                        margin-top: 5px; color: var(--primary-green);">
+                        <span id="forgot-otp-timer"></span>
+                    </p>
+                </div>
+                <div class="form-group">
+                   
+                    <label for="forgot-new-password">New Password</label>
+                    <input type="password" id="forgot-new-password" placeholder="Enter new password" required>
+                    <p class="validation-hint">Min 6 chars, incl. 1 Capital, 1 small, 1 number, 1 special char.</p>
+                </div>
+                <div class="form-group">
+                    <label for="forgot-confirm-password">Confirm Password</label>
+                    <input type="password" id="forgot-confirm-password" placeholder="Confirm new password" required>
+                </div>
+
+                <button type="submit" class="btn-primary" id="update-password-button">Update Password</button>
+  
+                <div class="link-text" style="text-align: center;
+                    margin-top: 20px;" onclick="switchForm('login-form'); clearPasswordResetState();">Back to Login</div>
+            </form>
+            
+        </div>
+    </div>
+
+    <div id="dashboard-container" class="hidden">
+        <div class="dashboard-header">
+            <div class="header-logo-container">
+                <img src="https://shorturl.at/vrc13" alt="Kiva Logo" class="header-logo">
+            
+                <span class="header-title">KIVA CHAIN</span>
+            </div>
+            <button class="menu-button" onclick="openSidebar()">
+                <div class="menu-line"></div>
+                <div class="menu-line"></div>
+                <div class="menu-line"></div>
+            </button>
+     
+        </div>
+
+        <div class="dashboard-content-wrapper">
+             <div id="dashboard-content">
+                </div>
+        </div>
+
+        <div class="bottom-nav">
+            <a class="nav-item active" data-page="home" onclick="showDashboardContent('home')">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2L3 9v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9l-9-7zm0 2.293L18 9v11h-4v-6h-4v6H6V9l6-4.707z"/></svg>
+                <span>Home</span>
+            </a>
+            <a class="nav-item" data-page="task" onclick="showDashboardContent('task')">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2h12.02c1.1 0 1.99-.9 1.99-2V8l-6-6zM6 20V4h7v4h4v12H6zm10-5l-4 4-4-4 1.41-1.41L12 15.17l2.59-2.58L16 15z"/></svg>
+                <span>Task</span>
+            </a>
+            <a class="nav-item" data-page="referral" onclick="showDashboardContent('referral')">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                <span>Referral</span>
+            </a>
+            <a class="nav-item" data-page="wallet" onclick="showDashboardContent('wallet')">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 18H3V6h18v12zm-2-9H9V7h10v2zm-6 4H9v-2h4v2zm4 0h-2v-2h2v2zm-4 4H9v-2h4v2z"/></svg>
+                <span>Wallet</span>
+            </a>
+        </div>
+    </div>
+
+    <div id="otp-modal" class="modal hidden">
+        <div class="modal-content">
+            <button class="close-button" onclick="closeModal('otp-modal'); clearOTPModalState();">&times;</button>
+            
+            <h3 style="text-align: center;
+                color: var(--primary-green);">Verify Account</h3>
+            <p>An OTP has been sent to your email (<span id="otp-email-display"></span>).</p>
+            <div class="form-group">
+                <label for="otp-input">Enter OTP</label>
+                <input type="text" id="otp-input" maxlength="6" placeholder="Enter 6-digit code" required>
+            </div>
+           
+            <button class="btn-primary" id="check-otp-button">Verify</button>
+            <a class="resend-link" id="resend-otp-link" href="#" style="text-align:center;
+                display:block; margin-top:15px; color:var(--primary-green); cursor:pointer;">Resend Code</a>
+            <p style="font-size: 12px;
+                text-align: center; margin-top: 20px;">
+                <span id="resend-timer"></span>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // --- Configuration ---
+        // !!! REPLACE THIS WITH YOUR DEPLOYED WEB APP URL !!!
+        const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyZbHIXBHCsmNW6LRQO-hmt1Xd3NEulbnP9FiGwxrBhxtRQZ4DZcIVvNNK2kR8V2yHt/exec'; 
+        const BASE_REFERRAL_DOMAIN = 'kivachain.com';
+        const messageAreaAuth = document.getElementById('message-area');
+     
+        let currentVerificationEmail = '';
+        let resendTimerInterval = null;
+        let forgotOTPTimerInterval = null;
+        let loggedInUser = {};
+        
+        // --- Core Functions ---
+
+        function displayMessage(msg, type, isDashboard = false) {
+            const area = messageAreaAuth; // Only show messages on the auth screen
+            if (isDashboard) return; 
+
+            area.textContent = msg;
+            area.className = '';
+            if (msg) {
+                area.classList.add(type === 'success' ? 'msg-success' : 'msg-error');
+            }
+        }
+
+        function clearForm(formId) {
+            const form = document.getElementById(formId);
+            if (form) form.reset();
+        }
+        
+        function clearOTPModalState() {
+            currentVerificationEmail = '';
+            document.getElementById('otp-input').value = '';
+            if (resendTimerInterval) {
+                clearInterval(resendTimerInterval);
+                resendTimerInterval = null;
+                document.getElementById('resend-timer').textContent = '';
+                document.getElementById('resend-otp-link').textContent = 'Resend Code';
+                document.getElementById('resend-otp-link').disabled = false;
+            }
+            displayMessage('', '');
+        }
+
+        function clearPasswordResetState() {
+            const emailInput = document.getElementById('forgot-email');
+            emailInput.removeAttribute('readonly');
+            emailInput.value = '';
+
+            document.getElementById('forgot-otp').value = '';
+            document.getElementById('forgot-new-password').value = '';
+            document.getElementById('forgot-confirm-password').value = '';
+
+            if (forgotOTPTimerInterval) {
+                clearInterval(forgotOTPTimerInterval);
+                forgotOTPTimerInterval = null;
+                document.getElementById('forgot-otp-timer').textContent = '';
+                document.getElementById('send-pass-otp-button').textContent = 'Send OTP';
+                document.getElementById('send-pass-otp-button').disabled = false;
+            }
+            displayMessage('', '');
+        }
+
+
+        function switchForm(targetId) {
+            const isDashboard = targetId === 'dashboard-container';
+            const appContainer = document.getElementById('app-container');
+            const dashContainer = document.getElementById('dashboard-container');
+            const authLogoHeader = document.getElementById('auth-logo-header');
+            
+            // Toggle Main Containers
+            appContainer.classList.toggle('hidden', isDashboard);
+            dashContainer.classList.toggle('hidden', !isDashboard);
+            
+            // Toggle Auth Header
+            authLogoHeader.classList.toggle('hidden', isDashboard);
+            
+            document.querySelectorAll('#app-container form').forEach(form => form.classList.add('hidden'));
+            
+            const tabBar = document.getElementById('main-tab-bar');
+            document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+
+            if (!isDashboard) {
+                const targetForm = document.getElementById(targetId);
+                if(targetForm) targetForm.classList.remove('hidden');
+                
+                if (targetId === 'login-form') {
+                    tabBar.classList.remove('hidden');
+                    document.getElementById('login-tab').classList.add('active');
+                } else if (targetId === 'registration-form') {
+                    tabBar.classList.remove('hidden');
+                    document.getElementById('register-tab').classList.add('active');
+                    // Check URL for referral code when moving to registration
+                    checkReferralUrl(); 
+                } else { // forgot-password-form
+                    tabBar.classList.add('hidden');
+                }
+
+                if (targetId !== 'forgot-password-form') {
+                    clearPasswordResetState(); 
+                }
+            } else {
+                 tabBar.classList.add('hidden');
+            }
+            
+            closeSidebar();
+            displayMessage('', '');
+        }
+        
+        /**
+         * Checks the URL for a referral code and pre-fills the registration form.
+         */
+        function checkReferralUrl() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const refCode = urlParams.get('ref');
+            const referralField = document.getElementById('reg-referred-by');
+            
+            if (refCode && referralField) {
+                referralField.value = refCode.trim();
+            }
+        }
+
+        // --- Dashboard Specific Functions ---
+        function openSidebar() {
+             document.getElementById('side-menu').classList.add('sidebar-open');
+        }
+
+        function closeSidebar() {
+             document.getElementById('side-menu').classList.remove('sidebar-open');
+        }
+        
+        // Function to dynamically generate the referral list HTML
+        function generateReferralList(referralsList) {
+            if (!referralsList) return '<p style="color:#7f8c8d;">No referrals yet.</p>';
+            
+            const listItems = referralsList.split('\n').map(entry => {
+                // Entry format: 1:username
+                const parts = entry.split(':');
+                if (parts.length === 2) {
+                    const index = parts[0];
+                    const referredUsername = parts[1];
+                    // IMPORTANT: The backend doesn't fetch KYC status of referred users,
+                    // so we need a mechanism to check it. For this code, we'll simulate 
+                    // or assume the check is done, but for a real-world scenario, 
+                    // you'd need a separate API call.
+                    // Since the current backend checkLogin only returns the loggedInUser's data,
+                    // we can't show the KYC status of the referred users reliably without 
+                    // modifying the checkLogin function to fetch more data.
+                    // For now, we'll skip the green tick for referred users in the frontend.
+                    
+                    // FALLBACK: To simulate the request, we can assume a simplified check.
+                    // For *this* single code block solution, we must assume the backend 
+                    // cannot fetch the referred user's KYC status directly.
+                    
+                    // We will just show the username and number.
+                    return `<li>${index}: ${referredUsername}</li>`;
+                }
+                return '';
+            }).join('');
+            
+            return `<ul class="referral-list">${listItems}</ul>`;
+        }
+
+        
+        /**
+         * Renders content for the main dashboard views.
+         */
+        function showDashboardContent(page) {
+            closeSidebar();
+            const contentDiv = document.getElementById('dashboard-content');
+            
+            // Clear content
+            contentDiv.innerHTML = ''; 
+
+            // Update active state of bottom navigation
+            document.querySelectorAll('.bottom-nav .nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            const bottomNavItem = document.querySelector(`.bottom-nav .nav-item[data-page="${page}"]`);
+            if (bottomNavItem) {
+                bottomNavItem.classList.add('active');
+            }
+
+
+            let contentHtml = '';
+            const primaryColor = 'var(--primary-green)';
+            const dangerColor = 'var(--danger-red)';
+            const successColor = 'var(--success-green)';
+            // Ensure balance is formatted correctly
+            const balance = loggedInUser.balance ? parseFloat(loggedInUser.balance).toFixed(2) + ' KIVA' : '0.00 KIVA';
+            const username = loggedInUser.username || 'User';
+
+            // Get Mining Speeds (from checkLogin result)
+            const totalSpeed = loggedInUser.totalMiningSpeed || '10.0';
+            const bonusSpeed = loggedInUser.referralBonusSpeed || '0.0';
+            const baseSpeed = (parseFloat(totalSpeed) - parseFloat(bonusSpeed)).toFixed(1);
+            
+            // Referral Link
+            const referralLink = `https://${BASE_REFERRAL_DOMAIN}/ref=${username}`;
+
+            if (page === 'home') {
+                // Home Page Content: Balance Card and Mining Info
+                contentHtml = `<div style="text-align: center; padding-top: 50px;">
+                               <p style="font-weight:bold; font-size: 1.1em; color: #333;">Welcome, ${username}!</p>
+                               <div style="background-color: ${primaryColor}; color: var(--accent-white); padding: 30px; border-radius: 12px; text-align: center; margin: 20px auto; box-shadow: 0 6px 15px rgba(0,0,0,0.2); max-width: 350px;">
+                                    <p style="font-size: 1em; margin: 0 0 10px 0; font-weight: 500;">Your Current Balance</p>
+                                    <h1 style="margin: 0; font-size: 3em;">${balance}</h1>
+                               </div>
+
+                               <div style="border: 1px solid #ddd; padding: 20px; border-radius: 12px; margin-top: 30px; background-color: var(--accent-white);">
+                                   <h3 style="margin-top:0; color: ${primaryColor};">Mining Speed</h3>
+                                   <div style="font-size: 2em; font-weight: bold; color: ${primaryColor}; margin-bottom: 10px;">
+                                        ${totalSpeed} KIVA/Hour
+                                   </div>
+                                   <p style="margin: 5px 0; font-size: 0.9em;">Base Speed: ${baseSpeed} KIVA/Hour</p>
+                                   <p style="margin: 5px 0; font-size: 0.9em; color: ${successColor};">Referral Bonus: +${bonusSpeed} KIVA/Hour</p>
+                                   <button class="btn-primary" style="width: 100%; max-width: 250px; margin-top: 20px;">START MINING</button>
+                                </div>
+
+                           </div>`;
+
+            } else if (page === 'task') {
+                contentHtml = `<h2 style="color: ${primaryColor}; margin-top: 0;">Task Center</h2>
+                               <p style="color:#7f8c8d;">This page is currently under construction. Here you will find daily tasks to earn rewards.</p>`;
+            
+            } else if (page === 'referral') {
+                // Referral Page Content
+                const referredUsersListHtml = generateReferralList(loggedInUser.referralsList);
+                
+                contentHtml = `<h2 style="color: ${primaryColor}; margin-top: 0;">Referral Network</h2>
+                               
+                               <div class="referral-card">
+                                   <h4>Your Referral Code (Username)</h4>
+                                   <p>${username}</p>
+                                   <p style="font-size: 0.8em; color: #555; background: none; padding: 0;">Share this username to earn bonuses!</p>
+                               </div>
+
+                               <div class="referral-card">
+                                   <h4>Your Referral Link</h4>
+                                   <p>${referralLink}</p>
+                                   <p style="font-size: 0.8em; color: #555; background: none; padding: 0;">Copy and share this link for automatic referral!</p>
+                               </div>
+
+                               <div class="referral-card">
+                                   <h4>Referrals Earned: ${loggedInUser.referralCount || 0} People</h4>
+                                   <p style="font-size: 0.9em; color: #555; background: none; padding: 0;">You earn 5 KIVA tokens and +0.5 KIVA/hr mining speed for each successful referral.</p>
+                                   <hr style="border: none; border-top: 1px solid #ddd; margin: 15px 0;">
+                                   
+                                   <h5 style="margin-bottom: 5px; color: ${primaryColor};">Referred Users List:</h5>
+                                   ${referredUsersListHtml}
+                                   <p style="font-size: 0.7em; color: ${dangerColor}; margin-top: 10px;">(Note: Green tick for KYC verification on referred users will be added when a dedicated API endpoint is available.)</p>
+                               </div>`;
+
+            } else if (page === 'wallet') {
+                contentHtml = `<h2 style="color: ${primaryColor}; margin-top: 0;">My Wallet</h2>
+                               <div style="padding: 20px; border: 1px solid #ddd; border-radius: 8px; margin-top: 20px;">
+                                   <p style="font-size: 1.2em; font-weight: 600;">Current Balance: ${balance}</p>
+                                   <p style="font-size: 0.9em; color:#7f8c8d;">Tokens: ${balance}</p>
+                               </div>
+                               <p style="color:#7f8c8d; margin-top: 20px;">This page is currently under construction. View your transaction history and withdraw funds here.</p>`;
+
+            } else if (page === 'profile') {
+                const kycIcon = loggedInUser.kycStatus === 'verified' ? '<span class="verified-tick small">✅</span>' : '';
+                // Profile Page Content
+                contentHtml = `<h2 style="color: ${primaryColor}; margin-top: 0;">My Profile</h2>
+                                <div style="padding: 15px; border: 1px solid #ddd; border-radius: 8px;">
+                                    <p><strong>Full Name:</strong> ${loggedInUser.fullName || 'N/A'}</p>
+                                    <p><strong>Username:</strong> ${username} ${kycIcon}</p>
+                                    <p><strong>Email:</strong> ${loggedInUser.email || 'N/A'}</p>
+                                    <p><strong>Referred By:</strong> ${loggedInUser.referredBy || 'None'}</p>
+                                </div>
+                                <p style="color:#7f8c8d; margin-top: 15px;">Access more settings in the side menu.</p>`;
+
+            } else if (page === 'kyc') {
+                // KYC Page Content
+                const kycStatus = (loggedInUser.kycStatus || 'unverified').toLowerCase();
+                let kycBoxHtml = '';
+                
+                if (kycStatus === 'verified') {
+                     // Verified message
+                     kycBoxHtml = `<h2 style="color: ${primaryColor}; margin-top: 0;">KYC Verification</h2>
+                                   <p style="font-weight:bold; font-size: 1.1em;">Status</p>
+                                   <div style="border: 2px solid ${successColor}; background-color:#e9f7ef; padding: 25px; border-radius: 8px; text-align: center; margin: 20px 0; box-shadow: 0 2px 5px rgba(39, 174, 96, 0.2);">
+                                       <p style="color:${successColor}; font-size: 1.6em; font-weight:bold; margin-bottom: 5px;">Congratulations! 🎉</p>
+                                       <p style="font-size: 1.2em; color:#333; margin: 0;">Your Account is Fully KYC Verified!</p>
+                                       <p style="font-size: 0.9em; color:#666; margin-top: 10px;">**Status: verified** <span class="verified-tick">✅</span></p>
+                                   </div>
+                                   <p style="color:var(--primary-green); margin-top: 15px; font-weight: bold;">Full access granted.</p>`;
+                } else {
+                    // Unverified message (kycStatus === 'unverified')
+                    kycBoxHtml = `<h2 style="color: ${primaryColor}; margin-top: 0;">KYC Verification</h2>
+                                  <p style="font-weight:bold; font-size: 1.1em;">Status</p>
+                                    <div style="border: 2px solid ${dangerColor}; background-color:#fcebeb; padding: 20px; border-radius: 8px; text-align: center; margin: 20px 0;">
+                                        <p style="color:${dangerColor}; font-size: 1.2em; font-weight:bold;">Status: unverified</p>
+                                        <p style="color:#7f8c8d;">Please upload your ID documents to start the verification process for full platform access.</p>
+                                        <button class="btn-primary" style="width: 50%; max-width: 200px; margin-top: 15px;">Start KYC</button>
+                                    </div>
+                                    <p style="color:var(--primary-green); margin-top: 15px;">**Note:** To change this status, update the KYC column in the Google Sheet to 'verified'.</p>`;
+                }
+                contentHtml = kycBoxHtml;
+
+            } else if (page === 'about') {
+                 contentHtml = `<h2 style="color: ${primaryColor}; margin-top: 0;">About Kiva Chain</h2>
+                                <p style="font-weight:bold; font-size: 1.1em;">Project Details</p>
+                                <p>Kiva Chain is a project designed for secure and efficient cryptocurrency mining using decentralized methods.</p>
+                                <p>Our mission is to make mining accessible to everyone.</p>
+                                <p style="margin-top: 20px;">Version: 1.0.0 (Beta)</p>`;
+            }
+            contentDiv.innerHTML = contentHtml;
+        }
+
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        async function callBackend(payload) {
+            try {
+                // Ensure the fetch call uses the correct settings for Apps Script
+                const response = await fetch(WEB_APP_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                const text = await response.text();
+                if (text.trim().length > 0) {
+                    return JSON.parse(text);
+                } else {
+                    throw new Error("Empty response received from server. Check your Web App URL and Deployment Permissions.");
+                }
+            } catch (error) {
+                console.error('Backend Call Error:', error);
+                return { status: 'error', message: 'Failed to connect to the Kiva Chain server. Please check console/deployment.' };
+            }
+        }
+        
+        function initializeApp() {
+            // Explicitly call switchForm to enforce the initial login state (containers and tabs)
+            switchForm('login-form'); 
+        }
+
+        function setupLoadingScreen() {
+            const delay = 1500;
+            setTimeout(() => {
+                document.getElementById('loading-screen').style.opacity = 0;
+                document.getElementById('app-container').classList.add('loaded'); 
+                
+                // CRITICAL FIX: Initialize app state after loading
+                initializeApp(); 
+                
+                setTimeout(() => {
+                    document.getElementById('loading-screen').remove();
+                }, 1000); 
+             }, delay);
+        }
+        
+        // --- OTP Timer Logic ---
+        function startTimer(seconds, linkId, timerDisplayId, action) {
+            const link = document.getElementById(linkId);
+            const timerDisplay = document.getElementById(timerDisplayId);
+            const interval = action === 'reg' ? resendTimerInterval : forgotOTPTimerInterval;
+
+            if (interval) clearInterval(interval);
+
+            link.disabled = true;
+            link.textContent = 'Sending...'; 
+            timerDisplay.textContent = `Resend available in ${seconds}s`;
+            
+            let timer = seconds;
+            const newInterval = setInterval(() => {
+                timer--;
+                if (timer > 0) {
+                    timerDisplay.textContent = `Resend available in ${timer}s`;
+                } else {
+                    clearInterval(newInterval);
+                    timerDisplay.textContent = '';
+                    link.disabled = false;
+                    link.textContent = action === 'reg' ? 'Resend Code' : 'Send OTP'; 
+                }
+            }, 1000);
+            
+            if (action === 'reg') {
+                resendTimerInterval = newInterval;
+            } else {
+                forgotOTPTimerInterval = newInterval;
+            }
+        }
+        
+        // --- Client-Side Validation Rules ---
+        function validatePassword(password) {
+            if (password.length < 6) return 'Password must be at least 6 characters long.';
+            if (!/[A-Z]/.test(password)) return 'Password must contain at least one capital letter.';
+            if (!/[a-z]/.test(password)) return 'Password must contain at least one small letter.';
+            if (!/\d/.test(password)) return 'Password must contain at least one number.';
+            if (!/[^A-Za-z0-9]/.test(password)) return 'Password must contain at least one special character.';
+            return '';
+        }
+        function validateUsername(username) {
+            if (username.length < 4) return 'Username must be at least 4 characters long.';
+            if (/[^A-Za-z0-9_]/.test(username)) return 'Username can only contain letters, numbers, and underscores.';
+            return '';
+        }
+        function validateEmail(email) {
+            if (!/@/.test(email)) return 'Email must contain the "@" symbol.';
+            return '';
+        }
+
+
+        // --- Event Listeners and Handlers ---
+
+        document.querySelectorAll('.tab-button').forEach(button => {
+            button.addEventListener('click', () => {
+                const targetId = button.getAttribute('data-tab');
+                // Use switchForm function to manage visibility and tabs
+                switchForm(targetId); 
+                clearForm(targetId);
+            });
+        });
+
+        document.getElementById('registration-form').addEventListener('submit', handleRegistration);
+        document.getElementById('login-form').addEventListener('submit', handleLogin);
+        document.getElementById('check-otp-button').addEventListener('click', handleOTPVerification);
+        document.getElementById('resend-otp-link').addEventListener('click', handleResendOTP);
+        document.getElementById('send-pass-otp-button').addEventListener('click', handleSendPasswordOTP);
+        document.getElementById('forgot-password-form').addEventListener('submit', handlePasswordUpdate);
+
+
+        async function handleRegistration(e) {
+            e.preventDefault();
+            const password = document.getElementById('reg-password').value;
+            const username = document.getElementById('reg-username').value;
+            const email = document.getElementById('reg-email').value;
+            const referredBy = document.getElementById('reg-referred-by').value; // NEW
+
+            let validationError = validatePassword(password);
+            if (validationError) { displayMessage('Registration Failed: ' + validationError, 'msg-error'); return;
+            }
+            validationError = validateUsername(username);
+            if (validationError) { displayMessage('Registration Failed: ' + validationError, 'msg-error'); return;
+            }
+            validationError = validateEmail(email);
+            if (validationError) { displayMessage('Registration Failed: ' + validationError, 'msg-error'); return;
+            }
+            if (referredBy.trim() && validateUsername(referredBy)) { displayMessage('Registration Failed: Referred By username is invalid.', 'msg-error'); return;
+            }
+
+            displayMessage('Processing registration...', 'msg-success');
+            const button = document.getElementById('signup-button');
+            button.disabled = true;
+
+            const payload = { 
+                action: 'registerUser', 
+                fullName: document.getElementById('reg-fullname').value, 
+                username: username, 
+                email: email, 
+                password: password,
+                referredBy: referredBy // NEW
+            };
+            const result = await callBackend(payload);
+            button.disabled = false;
+
+            if (result.status === 'success') {
+                currentVerificationEmail = payload.email;
+                document.getElementById('otp-email-display').textContent = currentVerificationEmail;
+                document.getElementById('otp-modal').classList.remove('hidden'); 
+                displayMessage(result.message, 'msg-success');
+                clearForm('registration-form');
+                document.getElementById('otp-input').value = '';
+                startTimer(30, 'resend-otp-link', 'resend-timer', 'reg'); 
+            } else {
+                displayMessage(result.message, 'msg-error');
+            }
+        }
+
+        async function handleOTPVerification() {
+            const otpInput = document.getElementById('otp-input');
+            const button = document.getElementById('check-otp-button');
+            const userOTP = otpInput.value.trim();
+
+            if (userOTP.length !== 6) { displayMessage('Please enter a 6-digit OTP.', 'msg-error'); return;
+            }
+            button.disabled = true;
+            const payload = { action: 'verifyOTP', email: currentVerificationEmail, otp: userOTP };
+
+            const result = await callBackend(payload);
+            button.disabled = false;
+            if (result.status === 'success') {
+                closeModal('otp-modal');
+                clearOTPModalState(); 
+                switchForm('login-form'); 
+                displayMessage(result.message, 'msg-success');
+            } else {
+                displayMessage(result.message, 'msg-error');
+            }
+        }
+
+        async function handleResendOTP(e) {
+            e.preventDefault();
+            const link = document.getElementById('resend-otp-link');
+            if (link.disabled) return;
+            link.disabled = true; 
+            link.textContent = 'Sending...';
+            const payload = { action: 'resendOTP', email: currentVerificationEmail };
+
+            const result = await callBackend(payload);
+            if (result.status === 'success') {
+                displayMessage(result.message, 'msg-success');
+                startTimer(30, 'resend-otp-link', 'resend-timer', 'reg'); 
+            } else {
+                displayMessage(result.message, 'msg-error');
+                link.textContent = 'Resend Code';
+                link.disabled = false;
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            displayMessage('Attempting login...', 'msg-success');
+            const button = document.getElementById('login-button');
+            button.disabled = true;
+            const payload = { action: 'checkLogin', email: document.getElementById('login-email').value, password: document.getElementById('login-password').value };
+
+            const result = await callBackend(payload);
+            button.disabled = false;
+            
+            // Check for both 'user' object and 'status'
+            if (result.status === 'success' && result.user) {
+                displayMessage(result.message, 'msg-success');
+                showDashboard(result.user);
+            } else if (result.status === 'unverified') {
+                currentVerificationEmail = payload.email;
+                document.getElementById('otp-email-display').textContent = currentVerificationEmail;
+                document.getElementById('otp-modal').classList.remove('hidden'); 
+                displayMessage(result.message, 'msg-error');
+                document.getElementById('otp-input').value = '';
+                startTimer(30, 'resend-otp-link', 'resend-timer', 'reg');
+            } else {
+                displayMessage(result.message, 'msg-error');
+            }
+        }
+        
+        async function handleSendPasswordOTP() {
+            displayMessage('', '');
+            const emailInput = document.getElementById('forgot-email');
+            const email = emailInput.value.trim();
+            const button = document.getElementById('send-pass-otp-button');
+            
+            if (button.disabled) { 
+                displayMessage('Please wait for the timer to finish before sending again.', 'msg-error'); 
+                return;
+            }
+
+            if (!email) { displayMessage('Please enter your email address.', 'msg-error'); return;
+            }
+            if (validateEmail(email)) { displayMessage('Invalid email format.', 'msg-error'); return;
+            }
+            
+            button.disabled = true;
+            button.textContent = 'Sending...';
+            
+            const payload = { action: 'forgotPassword', email: email };
+            
+            const result = await callBackend(payload);
+            if (result.status === 'success') {
+                emailInput.setAttribute('readonly', true);
+                currentVerificationEmail = email; 
+                
+                displayMessage(result.message, 'msg-success');
+                startTimer(60, 'send-pass-otp-button', 'forgot-otp-timer', 'pass'); 
+            } else {
+                displayMessage(result.message, 'msg-error');
+                button.disabled = false;
+                button.textContent = 'Send OTP';
+            }
+        }
+        
+        async function handlePasswordUpdate(e) {
+            e.preventDefault();
+            const newPassword = document.getElementById('forgot-new-password').value;
+            const confirmPassword = document.getElementById('forgot-confirm-password').value;
+            const email = document.getElementById('forgot-email').value; 
+
+            let validationError = validatePassword(newPassword);
+            if (validationError) { displayMessage('Update Failed: ' + validationError, 'msg-error'); return;
+            }
+
+            if (newPassword !== confirmPassword) {
+                displayMessage('Update Failed: New Password and Confirm Password do not match.', 'msg-error');
+                return;
+            }
+
+
+            displayMessage('Attempting to update password...', 'msg-success');
+            const button = document.getElementById('update-password-button');
+            button.disabled = true;
+
+            const payload = { 
+                action: 'updatePassword', 
+                email: email, 
+                otp: document.getElementById('forgot-otp').value.trim(), 
+                newPassword: newPassword 
+            };
+            const result = await callBackend(payload);
+            button.disabled = false;
+
+            if (result.status === 'success') {
+                displayMessage(result.message + ' Redirecting to login...', 'msg-success');
+                clearForm('forgot-password-form');
+                clearPasswordResetState(); 
+                
+                setTimeout(() => {
+                    switchForm('login-form');
+                    displayMessage(result.message, 'msg-success');
+                }, 1500);
+            } else {
+                displayMessage(result.message, 'msg-error');
+            }
+        }
+        
+        // --- Dashboard & Logout ---
+        
+        function showDashboard(user) {
+            loggedInUser = user;
+            switchForm('dashboard-container'); 
+            showDashboardContent('home'); // Set default to Home and activate the nav button
+        }
+
+        function logout() {
+            loggedInUser = {};
+            closeSidebar();
+            switchForm('login-form'); 
+            displayMessage('You have been logged out successfully.', 'msg-success');
+        }
+
+        // --- Initialization ---
+        window.onload = setupLoadingScreen;
+    </script>
+</body>
+</html>
